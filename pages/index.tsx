@@ -435,6 +435,8 @@ const styles = `
     border-radius: 10px;
     padding: 14px 18px;
     transition: border-color 0.2s, box-shadow 0.2s;
+    color: inherit;
+    text-decoration: none;
   }
 
   .review-card:hover {
@@ -1189,6 +1191,20 @@ export default function TupchiyTemplate() {
 
   const reviews: ReviewItem[] = Array.isArray(data.Reviews) ? data.Reviews : []
 
+  const getReviewGoLink = (link?: string) => {
+    const trimmedLink = link?.trim()
+    if (!trimmedLink) return ''
+
+    try {
+      const url = new URL(trimmedLink)
+      const slug = url.pathname.split('/').filter(Boolean).pop()
+      return slug ? `/go/${slug}` : ''
+    } catch {
+      const slug = trimmedLink.split(/[?#]/)[0].split('/').filter(Boolean).pop()
+      return slug ? `/go/${slug}` : ''
+    }
+  }
+
   const getReviewLogoUrl = (logo?: string | MediaFile | MediaFile[]): string => {
     if (!logo) return ''
     if (typeof logo === 'string') return logo
@@ -1366,8 +1382,17 @@ export default function TupchiyTemplate() {
                   {reviews.map((review, index) => {
                     const logoUrl = getReviewLogoUrl(review.logo)
                     const ratingText = formatReviewRating(review.rating)
+                    const reviewHref = getReviewGoLink(review.link)
+                    const ReviewCardTag = (reviewHref ? 'a' : 'div') as React.ElementType
+                    const reviewCardProps = reviewHref ? {
+                      href: reviewHref,
+                      onClick: (event: React.MouseEvent<HTMLAnchorElement>) => {
+                        event.preventDefault()
+                        window.location.href = review.link || reviewHref
+                      },
+                    } : {}
                     return (
-                      <div key={index} className="review-card">
+                      <ReviewCardTag key={index} className="review-card" {...reviewCardProps}>
                         <div className="review-card-index">{index + 1}</div>
                         {logoUrl ? (
                           <img src={logoUrl} alt={review.name || `Casino ${index + 1}`} className="review-card-logo" />
@@ -1382,15 +1407,12 @@ export default function TupchiyTemplate() {
                         <div className="review-card-score">{ratingText}</div>
                         <div className="review-card-action">
                           {review.link && (
-                            <button
-                              className="btn btn-primary"
-                              onClick={() => window.location.href = review.link!}
-                            >
+                            <span className="btn btn-primary">
                               {getBonusBtn}
-                            </button>
+                            </span>
                           )}
                         </div>
-                      </div>
+                      </ReviewCardTag>
                     )
                   })}
                 </div>
@@ -1502,5 +1524,3 @@ export default function TupchiyTemplate() {
     </>
   )
 }
-
-
